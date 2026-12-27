@@ -76,3 +76,10 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--green);font-weight:60
 @media(max-width:640px){#details{grid-template-columns:1fr}.brand{font-size:21px}header{min-height:68px}footer{font-size:14px}.top button{padding:8px 12px}}
 
 #guide{margin-top:16px}#guide dt{color:var(--green);font-weight:700}#guide dd{font-weight:500;text-align:right}#guide dl{margin-top:6px}#guide details p{margin-top:10px}
+
+#cloud .panel{margin-bottom:16px}
+#cloud .bill{display:block;color:var(--green);font-size:clamp(32px,6vw,44px);letter-spacing:-.035em;margin:2px 0 14px;font-variant-numeric:tabular-nums}
+#cloud dl{margin:10px 0 24px}
+#cloud dd{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#cloud dt{min-width:5em}
+#cloud p{font-size:15px;line-height:1.65}

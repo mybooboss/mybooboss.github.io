@@ -1,4 +1,4 @@
-import {decision, checkUsage, databaseLimit, percent, size, storageLimit} from './metrics.js';
+import {r2Report, decision, checkUsage, databaseLimit, percent, size, storageLimit} from './metrics.js?v=r2-1';
 
 // Public browser identifiers only. The database verifies the account, active
 // session and sign-in method before releasing any data. No persistent sessions.
@@ -66,7 +66,7 @@ function logout(message=''){
   const old=token;
   token='';state=null;liveTab=true;stamp=0;loading=false;
   revoke(old);
-  for(const id of ['summary','details','alerts','when'])$(id).replaceChildren();
+  for(const id of ['summary','details','alerts','when','cloud'])$(id).replaceChildren();
   $('report').hidden=$('logout').hidden=true;
   $('access').hidden=false;
   $('recommendation').textContent='何時需要付費？';
@@ -90,16 +90,48 @@ function draw(){
   const {live,test}=state;
   $('recommendation').textContent=decision(live,test);
   const warnings=checkUsage(live,test,Date.now());
+  const r2=r2Report(live,test);
+  const cloud=$('cloud');
+  cloud.replaceChildren();
+  if(r2){
+    warnings.unshift(...r2.alerts);
+    if(r2.alerts.length)$('recommendation').textContent='請查看上方的用量提醒';
+    if(!r2.unknown){
+      const amount=v=>r2.missing?'待核對':v===0?'US$0':v<.01?'低於 US$0.01':'US$'+v.toFixed(2);
+      const card=panel('家庭照片 · Cloudflare R2',[
+        ['統計期間',r2.start+' ～ '+r2.end],
+        ['正式用量',size(live.r2.bytes)],['測試用量',size(test.r2.bytes)],
+        ['等待寫入與預留',size(r2.reserved)],
+        ['預估儲存費',amount(r2.predicted.storage)],
+        ['預估操作費',amount(r2.predicted.a+r2.predicted.b)],
+      ]);
+      const fee=el('strong',amount(r2.predicted.total),'bill');
+      card.querySelector('h2').after(el('p','本期月底預估費用'),fee);
+      bar(card,'照片儲存',r2.bytes,1e10);
+      for(const [label,n,max] of [['寫入操作',r2.writes,1e6],['讀取操作',r2.reads,1e7]]){
+        const row=el('div',null,'line');
+        row.append(el('strong',label),el('span',fmt(n)+' / '+fmt(max)));
+        const track=el('progress');track.max=max;track.value=n;track.setAttribute('aria-label',label);
+        card.append(row,track);
+      }
+      card.append(el('p','兩個環境共用一次免費額度。依每日高峰和目前容量，假設剩餘天數空間不變、操作量維持日均。只估算本 App 已記錄的 R2 用量，未含稅、其他服務及帳戶其他檔案。'));
+      cloud.append(card);
+    }
+  }else{
+    const card=panel('家庭照片 · Cloudflare R2',[['連接狀態','尚未收到用量資料']]);
+    card.append(el('p','接通後會在這裡顯示照片用量、預估費用與提醒。'));
+    cloud.append(card);
+  }
   $('alerts').replaceChildren(...warnings.map(x=>el('p',x)));
   $('when').textContent='更新於 '+time(live.at);
   const sum=$('summary');
-  sum.replaceChildren(el('h2','共用檔案空間 · 免費方案'));
+  sum.replaceChildren(el('h2','Supabase · 共用檔案空間'));
   if(test){
     const bytes=live.storage+test.storage;
     const line=el('div',null,'line');
     line.append(el('strong',size(bytes)),el('small','共 1 GB'));
     const track=el('progress');track.max=storageLimit;track.value=bytes;track.setAttribute('aria-label','共用檔案空間');
-    sum.append(line,track,el('p','已用 '+percent(bytes,storageLimit)+'　·　共 '+fmt(live.photos+test.photos)+' 張家庭照片'),
+    sum.append(line,track,el('p','已用 '+percent(bytes,storageLimit)+'　·　共 '+fmt(live.photos+test.photos)+' 張家庭照片（含 R2）'),
       el('p','正式 '+size(live.storage)+'　/　測試 '+size(test.storage)));
   } else sum.append(el('p','等待兩個環境的資料'));
   $('live').setAttribute('aria-pressed',String(liveTab));
@@ -108,7 +140,11 @@ function draw(){
   details.replaceChildren();
   if(!x){details.append(el('p','測試環境暫時無法讀取，請重新整理。'));return;}
   const disks=el('section',null,'panel full');
-  bar(disks,'照片空間',x.storage,x.ceiling);
+  if(x.r2){
+    bar(disks,'R2 照片 · 保護上限',x.r2.bytes,x.r2.cap);
+    disks.append(el('p','已核對 '+fmt(x.r2.files)+' 張，含 '+fmt(x.r2.mirrors)+' 張保留原檔。待清理 '+fmt(x.r2.cleanup)+' 張。'));
+  }
+  bar(disks,'Supabase 檔案',x.storage,x.ceiling);
   disks.append(el('p','預留 100 MB 緩衝，正式與測試共用 1 GB。'));
   bar(disks,'資料庫',x.db,databaseLimit);
   const history=el('details');
@@ -120,7 +156,7 @@ function draw(){
   details.append(disks,
     panel('帳號與家庭',[['已驗證帳號',x.users],['近 30 天登入帳號',x.signedIn30],['Free 家庭',x.households-x.pro],['Pro 家庭',x.pro],['家庭成員席次',x.people],['共同照護的老闆',x.pets]]),
     panel('共享紀錄',[['餵食',x.feeding],['日常照護',x.care],['健康紀錄',x.health],['排程',x.schedule],['待辦總數',x.tasks],['完成回報',x.reports]]),
-    panel('家庭照片',[['照片總數',x.photos],['照片大小',size(x.bytes)],['待搬移',x.pending],['暫存用量',size(x.pendingBytes)],['照片權限',x.private?'私有':'請檢查']]),
+    panel('家庭照片',[['照片總數',x.photos],['照片大小',size(x.bytes)],['待搬移',x.pending],['暫存用量',size(x.pendingBytes)],['Supabase 照片權限',x.private?'私有':'請檢查']]),
     panel('服務狀態',[['已登記通知裝置',x.devices],['待發通知',x.pendingPush],['照片自動搬移',x.enabled?'已開啟':'已暫停'],['連續異常次數',x.failed],['最近檢查',x.monitor?time(x.monitor):'尚未檢查']]));
 }
 async function refresh(){

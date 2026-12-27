@@ -45,3 +45,73 @@ export function decision(live,test) {
   if(highest>=0.60)return '開始留意每週用量';
   return '目前容量充足，可先用免費方案';
 }
+
+// Combine both environments before applying Cloudflare's included usage ONCE.
+// Daily peaks and request counters are app-side estimates, not invoices.
+const dayMs=86400000;
+function cycle(anchor,now) {
+  const first=Date.parse(anchor+'T00:00:00Z');
+  if(!Number.isFinite(first)||first>now)return null;
+  const day=new Date(first).getUTCDate();
+  const d=new Date(now),y=d.getUTCFullYear(),m=d.getUTCMonth();
+  const at=month=>Date.UTC(y,month,Math.min(day,new Date(Date.UTC(y,month+1,0)).getUTCDate()));
+  const month=now<at(m)?m-1:m;
+  return [at(month),at(month+1)];
+}
+export function costR2(bytes,writes,reads,rate){
+  const storage=Math.max(0,Math.ceil(bytes/1e9)-10)*rate;
+  const a=Math.max(0,Math.ceil(writes/1e6)-1)*4.5;
+  const b=Math.max(0,Math.ceil(reads/1e6)-10)*.36;
+  return {storage,a,b,total:storage+a+b};
+}
+export function r2Report(live,test,now=Date.now()){
+  if(!live?.r2&&!test?.r2)return null;
+  const sources=[live?.r2,test?.r2];
+  const incomplete={unknown:true,alerts:['R2 兩個環境的統計尚未齊全，費用暫不估算。']};
+  if(sources.some(r=>!r||!Array.isArray(r.daily)||!Number.isFinite(r.bytes)
+    ||!Number.isFinite(r.reserved)||!(r.cap>0)||!(r.rate>0))
+    ||live.r2.anchor!==test.r2.anchor||live.r2.rate!==test.r2.rate)return incomplete;
+  const range=cycle(live.r2.anchor,now);
+  if(!range)return incomplete;
+  const [start,end]=range;
+  const alerts=[];
+  const iso=ms=>new Date(ms).toISOString().slice(0,10);
+  const today=iso(now);
+  let bytes=0,reserved=0,peak=0,writes=0,reads=0,missing=false;
+  for(const x of [live,test]){
+    const r=x.r2, label=x.live?'正式':'測試';
+    bytes+=r.bytes;
+    reserved+=r.reserved+x.pendingBytes;
+    if(!r.active)alerts.push(label+'環境的 R2 尚未切換。');
+    const stamp=Date.parse(r.checked);
+    if(!Number.isFinite(stamp)||now-stamp>1800000)missing=true;
+    const ratio=(r.bytes+r.reserved+x.pendingBytes)/r.cap;
+    if(ratio>=.85)alerts.push(label+'照片已接近保護上限，請優先檢查。');
+    else if(ratio>=.6)alerts.push(label+'照片已使用 '+percent(r.bytes+r.reserved+x.pendingBytes,r.cap)+' 的保護額度。');
+    const days=new Map(r.daily.map(row=>[row[0],row]));
+    for(let ms=start;ms<=now;ms+=dayMs){
+      const day=iso(ms),row=days.get(day);
+      if(!row||row.length!==4||row.slice(1).some(v=>!Number.isFinite(v)||v<0)){
+        missing=true;continue;
+      }
+      peak+=day===today?Math.max(row[1],r.bytes):row[1];
+      writes+=row[2];reads+=row[3];
+    }
+  }
+  const periods=(end-start)/dayMs,elapsed=Math.floor((now-start)/dayMs)+1;
+  const rate=live.r2.rate;
+  const predicted=costR2((peak+bytes*(periods-elapsed))/periods,
+    writes*periods/elapsed,reads*periods/elapsed,rate);
+  const current=costR2(peak/periods,writes,reads,rate);
+  const level=[10,9,8,6].find(gb=>bytes+reserved>=gb*1e9);
+  if(level)alerts.push('R2 已用與待寫入合計達 '+level+' GB，'+(level===10?'可能產生儲存費。':'請留意剩餘免費空間。'));
+  if(writes>=8e5||reads>=8e6)alerts.push('R2 操作次數已達免費額度的 80% 或以上。');
+  if(missing)alerts.push('R2 統計有缺漏或逾時，請到 Cloudflare 核對費用。');
+  else {
+    const threshold=[10,5,1].find(usd=>predicted.total>=usd);
+    if(threshold)alerts.push('本期 R2 費用估計達 US$'+threshold+' 或以上，請核對帳單。');
+    else if(predicted.total>0)alerts.push('本期 R2 預估超出免費額度，可能自動計費。');
+  }
+  return {alerts,missing,bytes,reserved,writes,reads,current,predicted,rate,
+    start:iso(start),end:iso(end-dayMs)};
+}

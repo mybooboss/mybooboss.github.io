@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#fbf7ee">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://odyfanriihfepdgzclla.supabase.co https://lvzposjsrqsbkmcupkvr.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>用量總覽 · my boo boss.</title>
-<link rel="stylesheet" href="./usage.css?v=pw1">
-<script type="module" src="./usage.js?v=pw1"></script>
+<link rel="stylesheet" href="./usage.css?v=r2-1">
+<script type="module" src="./usage.js?v=r2-1"></script>
 </head>
 <body>
 <header><a class="brand" href="/">my boo boss.</a><button id="logout" class="light" hidden>登出</button></header>
@@ -50,10 +50,11 @@
 <section id="report" hidden>
 <div class="top"><div><h1 tabindex="-1">用量總覽</h1><p id="when"></p></div><button id="reload" class="light">重新整理</button></div>
 <div id="alerts" role="status"></div>
+<div id="cloud"></div>
 <section id="summary" class="panel"></section>
 <section id="guide" class="panel">
 <h2 id="recommendation">何時需要付費？</h2>
-<p>依兩個環境中最接近上限的項目提醒，這裡不會自動扣款。</p>
+<p>下方為 Supabase 提醒。R2 超過免費額度會自動計費，本頁提醒不會停止扣款。</p>
 <dl><div><dt>60%</dt><dd>開始留意每週增加量</dd></div>
 <div><dt>75%</dt><dd>比較費用，安排升級</dd></div>
 <div><dt>85%</dt><dd>建議現在升級，預留搬移時間</dd></div></dl>
@@ -63,9 +64,10 @@
 <section class="panel links">
 <h2>平台計費用量</h2>
 <p>實際下載流量、每月活躍帳號與服務呼叫次數，以平台統計為準。</p>
+<a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare 帳單與用量 <span aria-hidden="true">↗</span></a>
 <a id="provider" target="_blank" rel="noopener noreferrer">Supabase 用量 <span aria-hidden="true">↗</span></a>
 <a href="https://app.revenuecat.com/" target="_blank" rel="noopener noreferrer">RevenueCat 訂閱與營收 <span aria-hidden="true">↗</span></a>
 </section>
-<footer>達到 60%、75%、85% 時，本頁會顯示提醒。<br>開啟期間每 5 分鐘更新，閒置 15 分鐘後登出。</footer>
+<footer>R2 空間達 6、8、9 GB 或本期預估達 US$1、5、10 時，本頁會提醒。<br>開啟期間每 5 分鐘更新，閒置 15 分鐘後登出。</footer>
 </section>
 </main></body></html>

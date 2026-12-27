@@ -1,0 +1,63 @@
+:root{--paper:#fbf7ee;--ink:#372f2a;--soft:#736b63;--green:#3e5c43;--line:#eeeae3;--mint:#e4ebdb;--rust:#985226}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+[hidden]{display:none!important}
+header,main{max-width:880px;margin:auto;padding:0 clamp(16px,4vw,34px)}
+header,.top,.line,dt,nav,.links a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{min-height:78px;padding-top:env(safe-area-inset-top)}
+.brand{font-size:24px;font-weight:850;letter-spacing:-1px;text-decoration:none;color:var(--ink)}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:clamp(30px,5vw,38px);line-height:1.3;letter-spacing:-.035em}
+h2{font-size:19px;line-height:1.4;margin-bottom:14px;letter-spacing:.01em}
+p,footer{color:var(--soft);font-size:15px}
+button,input{font:inherit;cursor:pointer;min-height:46px;border:0;border-radius:15px;font-weight:600}
+button{background:transparent;color:var(--green);padding:10px 16px}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #b96a39;outline-offset:3px}
+.primary{background:var(--green);color:white}
+.light{background:var(--mint)}
+#access{max-width:404px;margin:clamp(16px,9vh,90px) auto;text-align:center}
+#access img{width:185px;height:100px;object-fit:contain}
+#access p{margin:6px 0 20px}
+form,.panel{border-radius:24px;padding:clamp(18px,4vw,26px);background:white;box-shadow:0 1px 4px #563a2110}
+form{text-align:left}
+label{display:block;margin-bottom:7px;font-weight:600}
+input,form button{width:100%;min-height:50px}
+input{font-weight:400;background:#faf9f5;border:1px solid #dbd9d1;padding:9px 14px;margin-bottom:18px;cursor:text}
+#code{letter-spacing:.17em;font-size:20px}
+#again,#sent{margin-top:12px}
+#access #hint{margin-top:16px;color:var(--rust)}
+.top{margin:14px 0 22px}
+.top button{flex-shrink:0}
+#alerts p{border-radius:16px;padding:13px 16px;margin-bottom:12px;background:#f9e5d0;color:#733d1c;font-weight:550}
+#summary{color:#fff;background:var(--green)}
+#summary p{color:#e5efd9}
+#summary h2{font-size:16px;font-weight:500}
+#summary strong{font-size:clamp(29px,6vw,40px);letter-spacing:-.035em;line-height:1.2}
+#summary small{font-size:16px;color:#e5efd9}
+#summary progress{background:#668068;accent-color:#e3f1c4}
+#summary progress::-webkit-progress-bar{background:#668068}
+#summary progress::-webkit-progress-value{background:#e3f1c4}
+progress{display:block;width:100%;margin:10px 0 14px;overflow:hidden;border-radius:6px;appearance:none;height:9px;background:var(--line);border:none;accent-color:var(--green)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--green);border-radius:6px}
+progress::-moz-progress-bar{background:var(--green)}
+#summary progress::-moz-progress-bar{background:#e3f1c4}
+nav{border-radius:17px;background:#ebe7dd;padding:4px;margin:22px 0 16px;gap:4px}
+nav button{flex:1;color:#746c62;min-height:44px}
+nav [aria-pressed=true]{color:var(--ink);background:#fff;box-shadow:0 1px 5px #46362312}
+#details{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.full{grid-column:1/-1}
+.line{flex-wrap:wrap}
+.line strong{font-size:17px}
+.panel p+.line{margin-top:16px}
+dl>div{display:flex;justify-content:space-between;padding:10px 0;gap:8px;border-bottom:1px solid var(--line)}
+dl>div:last-child{border:0;padding-bottom:0}
+dd{font-weight:650}
+.links a{color:var(--green);padding:13px 0;text-decoration:none;font-weight:600;border-bottom:1px solid var(--line)}
+.links a:last-child{border:0;padding-bottom:0}
+footer{margin:22px 0 46px;text-align:center;line-height:1.85}
+details{margin-top:16px}summary{cursor:pointer;color:var(--green);font-weight:600}
+@media(max-width:640px){#details{grid-template-columns:1fr}.brand{font-size:21px}header{min-height:68px}footer{font-size:14px}.top button{padding:8px 12px}}
+
+#guide{margin-top:16px}#guide dt{color:var(--green);font-weight:700}#guide dd{font-weight:500;text-align:right}#guide dl{margin-top:6px}#guide details p{margin-top:10px}

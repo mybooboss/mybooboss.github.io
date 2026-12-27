@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fbf7ee">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://odyfanriihfepdgzclla.supabase.co https://lvzposjsrqsbkmcupkvr.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>用量總覽 · my boo boss.</title>
+<link rel="stylesheet" href="./usage.css">
+<script type="module" src="./usage.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/">my boo boss.</a><button id="logout" class="light" hidden>登出</button></header>
+<main>
+<section id="access">
+<img src="../poodle-nap.png" alt="" width="184" height="96">
+<h1>用量總覽</h1>
+<p>限管理員查看</p>
+<form id="login">
+<label for="email">管理員信箱</label>
+<input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" required maxlength="254">
+<div id="codeBox" hidden>
+<label for="code">信箱驗證碼</label>
+<input id="code" type="text" autocomplete="one-time-code" inputmode="numeric" minlength="6" maxlength="10" pattern="[0-9]{6,10}">
+</div>
+<button class="primary" id="submit">寄送驗證碼</button>
+<button class="light" id="sent" type="button">已有驗證碼</button>
+<button class="light" id="again" type="button" hidden>重新寄送</button>
+</form>
+<p id="hint" role="status"></p>
+<noscript>請開啟瀏覽器的 JavaScript 功能。</noscript>
+</section>
+<section id="report" hidden>
+<div class="top"><div><h1 tabindex="-1">用量總覽</h1><p id="when"></p></div><button id="reload" class="light">重新整理</button></div>
+<div id="alerts" role="status"></div>
+<section id="summary" class="panel"></section>
+<section id="guide" class="panel">
+<h2 id="recommendation">何時需要付費？</h2>
+<p>依兩個環境中最接近上限的項目提醒，這裡不會自動扣款。</p>
+<dl><div><dt>60%</dt><dd>開始留意每週增加量</dd></div>
+<div><dt>75%</dt><dd>比較費用，安排升級</dd></div>
+<div><dt>85%</dt><dd>建議現在升級，預留搬移時間</dd></div></dl>
+<details><summary>上架前的容量提醒</summary><p>免費空間由所有家庭共用，無法保證一戶存滿 5 GB。若要對外承諾這個容量，請先擴充空間。下載流量與其他平台費用須另外查看。</p></details>
+</section>
+<nav aria-label="選擇環境"><button type="button" aria-pressed="true" id="live">正式</button><button type="button" aria-pressed="false" id="test">測試</button></nav>
+<div id="details"></div>
+<section class="panel links">
+<h2>平台計費用量</h2>
+<p>實際下載流量、每月活躍帳號與服務呼叫次數，以平台統計為準。</p>
+<a id="provider" target="_blank" rel="noopener noreferrer">Supabase 用量 <span aria-hidden="true">↗</span></a>
+<a href="https://app.revenuecat.com/" target="_blank" rel="noopener noreferrer">RevenueCat 訂閱與營收 <span aria-hidden="true">↗</span></a>
+</section>
+<footer>達到 60%、75%、85% 時，本頁會顯示提醒。<br>開啟期間每 5 分鐘更新，閒置 15 分鐘後登出。</footer>
+</section>
+</main></body></html>

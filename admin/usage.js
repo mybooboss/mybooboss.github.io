@@ -116,14 +116,14 @@ async function submit(resend,alreadySent=false){
     if($('codeBox').hidden||resend){
       const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email))),b=>b.toString(16).padStart(2,'0')).join('');
       if(digest!=='2f3c58388feacf009fe243d3a26fe53506ba04717aeed4f27b4042aaa70bdd5a'){$('hint').textContent='請使用指定的管理員信箱。';return;}
-      if(!alreadySent)await request('/auth/v1/otp',{email,create_user:false});
+      if(!alreadySent)await request('/auth/v1/resend',{email,type:'signup'});
       $('sent').hidden=true;
       $('codeBox').hidden=$('again').hidden=false;
       $('email').readOnly=$('code').required=true;
       $('code').value='';$('submit').textContent='查看用量';
       $('hint').textContent='請輸入最新一封信的驗證碼。';$('code').focus();
     }else{
-      const session=await request('/auth/v1/verify',{email,token:$('code').value.trim(),type:'email'});
+      const session=await request('/auth/v1/verify',{email,token:$('code').value.trim(),type:'signup'});
       $('code').value='';
       if(!session?.access_token)throw Error('login');
       token=session.access_token;activeAt=Date.now();

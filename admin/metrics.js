@@ -83,6 +83,15 @@ export function r2Report(live,test,now=Date.now()){
     bytes+=r.bytes;
     reserved+=r.reserved+x.pendingBytes;
     if(!r.active)alerts.push(label+'環境的 R2 尚未切換。');
+    const inventory=r.inventory;
+    if(inventory){
+      const scan=Date.parse(inventory.at);
+      if(!Number.isFinite(scan)||now-scan>3*3600000||!Number.isSafeInteger(inventory.files)||!Number.isSafeInteger(inventory.bytes)){
+        missing=true;alerts.push(label+'照片空間尚未完成最新清點。');
+      }else if(inventory.agrees!==true){
+        missing=true;alerts.push(label+'照片清點結果與紀錄不符，請等下一次清點後再核對。');
+      }
+    }
     const stamp=Date.parse(r.checked);
     if(!Number.isFinite(stamp)||now-stamp>1800000)missing=true;
     const ratio=(r.bytes+r.reserved+x.pendingBytes)/r.cap;

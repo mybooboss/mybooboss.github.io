@@ -1,4 +1,4 @@
-import {r2Report, decision, checkUsage, databaseLimit, percent, size, storageLimit} from './metrics.js?v=r2-2';
+import {r2Report, decision, checkUsage, databaseLimit, percent, size, storageLimit} from './metrics.js?v=r2-3';
 
 // Public browser identifiers only. The database verifies the account, active
 // session and sign-in method before releasing any data. No persistent sessions.
@@ -143,7 +143,12 @@ function draw(){
   const disks=el('section',null,'panel full');
   if(x.r2){
     bar(disks,'R2 照片 · 保護上限',x.r2.bytes,x.r2.cap);
-    disks.append(el('p','已核對 '+fmt(x.r2.files)+' 張，含 '+fmt(x.r2.mirrors)+' 張保留原檔。待清理 '+fmt(x.r2.cleanup)+' 張。'));
+    disks.append(el('p','目前紀錄有 '+fmt(x.r2.files)+' 張，含 '+fmt(x.r2.mirrors)+' 張保留原檔。待清理 '+fmt(x.r2.cleanup)+' 張。'));
+    const scan=x.r2.inventory;
+    if(scan?.at&&Number.isSafeInteger(scan.files)&&Number.isSafeInteger(scan.bytes)){
+      disks.append(el('p','R2 清點於 '+time(scan.at)+'，共 '+fmt(scan.files)+' 張，'+size(scan.bytes)+'。'+
+        (scan.agrees?'與當時紀錄相符。':'請核對差異。')));
+    }
   }
   bar(disks,'Supabase 檔案',x.storage,x.ceiling);
   disks.append(el('p','預留 100 MB 緩衝，正式與測試共用 1 GB。'));

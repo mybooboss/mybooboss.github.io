@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#fbf7ee">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://odyfanriihfepdgzclla.supabase.co https://lvzposjsrqsbkmcupkvr.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>用量總覽 · my boo boss.</title>
-<link rel="stylesheet" href="./usage.css">
-<script type="module" src="./usage.js"></script>
+<link rel="stylesheet" href="./usage.css?v=pw1">
+<script type="module" src="./usage.js?v=pw1"></script>
 </head>
 <body>
 <header><a class="brand" href="/">my boo boss.</a><button id="logout" class="light" hidden>登出</button></header>
@@ -17,19 +17,34 @@
 <section id="access">
 <img src="../poodle-nap.png" alt="" width="184" height="96">
 <h1>用量總覽</h1>
-<p>限管理員查看</p>
-<form id="login">
-<label for="email">管理員信箱</label>
-<input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" required maxlength="254">
+<p id="intro">管理員登入</p>
+<form id="login" method="post">
+<input id="account" type="hidden" autocomplete="username" value="mybooboss.support@gmail.com">
 <div id="codeBox" hidden>
 <label for="code">信箱驗證碼</label>
-<input id="code" type="text" autocomplete="one-time-code" inputmode="numeric" minlength="6" maxlength="10" pattern="[0-9]{6,10}">
+<div class="code-row">
+<input id="code" type="text" autocomplete="one-time-code" inputmode="numeric" minlength="6" maxlength="10" pattern="[0-9]{6,10}" required disabled>
+<button class="light" id="sendCode" type="button">寄送驗證碼</button>
 </div>
-<button class="primary" id="submit">寄送驗證碼</button>
-<button class="light" id="sent" type="button">已有驗證碼</button>
-<button class="light" id="again" type="button" hidden>重新寄送</button>
+</div>
+<label for="password" id="passwordLabel">密碼</label>
+<div class="password-row">
+<input id="password" type="password" autocomplete="current-password" required autocapitalize="none" spellcheck="false" enterkeyhint="go">
+<button type="button" id="reveal" aria-label="顯示密碼" aria-pressed="false">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+<path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m4 4 16 16"/>
+</svg>
+</button>
+</div>
+<p id="passwordHelp" hidden>至少 12 個字元，請勿使用信箱密碼。</p>
+<button class="primary" id="submit" disabled>登入</button>
 </form>
-<p id="hint" role="status"></p>
+<div class="account-links" id="options">
+<button type="button" id="setup">首次設定密碼</button>
+<button type="button" id="forgot">忘記密碼</button>
+</div>
+<button type="button" id="back" hidden>返回登入</button>
+<p id="hint" role="status" aria-live="polite"></p>
 <noscript>請開啟瀏覽器的 JavaScript 功能。</noscript>
 </section>
 <section id="report" hidden>

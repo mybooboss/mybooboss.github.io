@@ -15,26 +15,62 @@ const el=(tag,text,cls)=>{
 let token='', state=null, liveTab=true, activeAt=0, stamp=0, loading=false;
 const fmt=x=>Number(x).toLocaleString('zh-TW');
 const time=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
-async function request(path,body,jwt='',test=false){
+async function request(path,body,jwt='',test=false,method='POST'){
   const headers={'Content-Type':'application/json',apikey:keys[Number(test)]};
   if(jwt)headers.Authorization='Bearer '+jwt;
   const res=await fetch((test?testHost:liveHost)+path,{
-    method:'POST',headers,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+    method,headers,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
     body:JSON.stringify(body),signal:AbortSignal.timeout(15000)
   });
   if(!res.ok)throw new Error(String(res.status));
   if(res.status!==204)return res.json();
 }
+const account=$('account').value;
+let mode='login', busy=false, verification='', generation=0;
+const revoke=jwt=>{
+  if(jwt)request('/auth/v1/logout?scope=local',{},jwt).catch(()=>{});
+};
+
+function reveal(visible){
+  $('password').type=visible?'text':'password';
+  $('reveal').setAttribute('aria-pressed',String(visible));
+  $('reveal').setAttribute('aria-label',visible?'隱藏密碼':'顯示密碼');
+}
+function setBusy(on){
+  busy=on;
+  for(const id of ['submit','sendCode','setup','forgot','back','reveal']) $(id).disabled=on;
+  $('password').readOnly=$('code').readOnly=on;
+  $('login').setAttribute('aria-busy',String(on));
+}
+function screen(next,message=''){
+  generation++;
+  revoke(verification);
+  verification='';
+  mode=next;
+  const signIn=mode==='login';
+  $('login').reset();
+  $('password').value=$('code').value='';
+  reveal(false);
+  $('intro').textContent=signIn?'管理員登入':mode==='signup'?'首次設定密碼，請使用管理員信箱收到的驗證碼。':'請先寄送驗證碼，再設定新密碼。';
+  $('codeBox').hidden=$('code').disabled=$('back').hidden=$('passwordHelp').hidden=signIn;
+  $('options').hidden=!signIn;
+  $('passwordLabel').textContent=signIn?'密碼':'新密碼';
+  $('password').autocomplete=signIn?'current-password':'new-password';
+  $('password').minLength=signIn?1:12;
+  $('submit').textContent=signIn?'登入':'設定密碼並登入';
+  $('sendCode').textContent='寄送驗證碼';
+  $('hint').textContent=message;
+  setBusy(false);
+}
 function logout(message=''){
   const old=token;
-  token='';state=null;liveTab=true;stamp=0;
-  if(old)request('/auth/v1/logout?scope=local',{},old).catch(()=>{});
+  token='';state=null;liveTab=true;stamp=0;loading=false;
+  revoke(old);
   for(const id of ['summary','details','alerts','when'])$(id).replaceChildren();
-  $('report').hidden=$('logout').hidden=$('again').hidden=$('codeBox').hidden=true;
-  $('access').hidden=$('code').required=$('email').readOnly=false;
+  $('report').hidden=$('logout').hidden=true;
+  $('access').hidden=false;
   $('recommendation').textContent='何時需要付費？';
-  $('sent').hidden=false;
-  $('login').reset();$('submit').textContent='寄送驗證碼';$('hint').textContent=message;
+  screen('login',message);
 }
 function bar(parent,name,used,total){
   const row=el('div',null,'line');
@@ -106,47 +142,99 @@ async function refresh(){
     if(['401','403'].includes(e.message))logout('沒有查看權限或登入已逾時。');
     else if(!state)logout('目前讀不到用量，請稍後重試。');
     else $('alerts').replaceChildren(el('p','更新失敗，目前顯示上次的資料。'));
-  }finally{loading=$('reload').disabled=false;}
+  }finally{if(!token||token===current)loading=$('reload').disabled=false;}
 }
-async function submit(resend,alreadySent=false){
-  const email=$('email').value.trim().toLowerCase();
-  $('sent').disabled=$('again').disabled=$('submit').disabled=true;
-  $('hint').textContent='請稍候…';
+async function sendCode(){
+  if(busy||mode==='login'||verification)return;
+  const attempt=generation;
+  setBusy(true);
+  $('hint').textContent='正在寄送…';
   try{
-    if($('codeBox').hidden||resend){
-      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email))),b=>b.toString(16).padStart(2,'0')).join('');
-      if(digest!=='2f3c58388feacf009fe243d3a26fe53506ba04717aeed4f27b4042aaa70bdd5a'){$('hint').textContent='請使用指定的管理員信箱。';return;}
-      if(!alreadySent)await request('/auth/v1/resend',{email,type:'signup'});
-      $('sent').hidden=true;
-      $('codeBox').hidden=$('again').hidden=false;
-      $('email').readOnly=$('code').required=true;
-      $('code').value='';$('submit').textContent='查看用量';
-      $('hint').textContent='請輸入最新一封信的驗證碼。';$('code').focus();
-    }else{
-      const session=await request('/auth/v1/verify',{email,token:$('code').value.trim(),type:'signup'});
-      $('code').value='';
-      if(!session?.access_token)throw Error('login');
-      token=session.access_token;activeAt=Date.now();
-      await refresh();
-    }
+    if(mode==='signup')await request('/auth/v1/resend',{email:account,type:'signup'});
+    else await request('/auth/v1/recover',{email:account});
+    if(attempt!==generation)return;
+    $('code').value='';
+    $('sendCode').textContent='重新寄送';
+    $('hint').textContent=mode==='signup'?'請查看管理員信箱。若已驗證過，請改用忘記密碼。':'請輸入管理員信箱最新一封信的驗證碼。';
   }catch(e){
-    $('hint').textContent=e.message==='429'?'請稍候一分鐘再試。':$('codeBox').hidden||resend?'目前無法寄信，請稍後重試。':'驗證失敗，請確認驗證碼或重新寄送。';
-  }finally{$('sent').disabled=$('again').disabled=$('submit').disabled=false;}
+    if(attempt===generation)$('hint').textContent=e.message==='429'?'請稍候一分鐘再試。':'目前無法寄信，請稍後重試。';
+  }finally{if(attempt===generation)setBusy(false);}
+}
+async function submit(){
+  if(busy||token)return;
+  const attempt=generation;
+  const password=$('password').value;
+  if(!password)return;
+  if(mode!=='login'&&Array.from(password).length<12){
+    $('hint').textContent='新密碼請至少使用 12 個字元。';return;
+  }
+  setBusy(true);
+  reveal(false);
+  $('hint').textContent='請稍候…';
+  let stage='login';
+  try{
+    if(mode!=='login'){
+      if(!verification){
+        stage='verify';
+        const result=await request('/auth/v1/verify',{email:account,token:$('code').value.trim(),type:mode});
+        if(attempt!==generation){revoke(result?.access_token);return;}
+        if(!result?.access_token)throw Error('verify');
+        verification=result.access_token;
+        activeAt=Date.now();
+        $('code').value='';
+        $('codeBox').hidden=$('code').disabled=true;
+        $('intro').textContent='信箱已驗證，請設定新密碼。';
+      }
+      stage='update';
+      await request('/auth/v1/user',{password},verification,false,'PUT');
+      if(attempt!==generation)return;
+      const prior=verification;
+      verification='';
+      revoke(prior);
+      stage='updated';
+    }
+    // Only a password-authenticated session is eligible to retrieve totals.
+    const session=await request('/auth/v1/token?grant_type=password',{email:account,password});
+    if(attempt!==generation){revoke(session?.access_token);return;}
+    if(!session?.access_token)throw Error('login');
+    $('password').value='';
+    token=session.access_token;activeAt=Date.now();
+    await refresh();
+  }catch(e){
+    if(attempt!==generation)return;
+    if(stage==='updated'){screen('login','密碼已設定，請使用新密碼登入。');return;}
+    if(stage==='update'&&['401','403'].includes(e.message)){
+      screen('recovery','驗證已逾時，請重新寄送驗證碼。');return;
+    }
+    if(e.message==='429')$('hint').textContent='請稍候一分鐘再試。';
+    else if(stage==='update')$('hint').textContent='密碼未更新，請換一組新密碼或稍後再試。';
+    else if(stage==='verify')$('hint').textContent='請確認驗證碼，或重新寄送一組。';
+    else if(['400','401','422'].includes(e.message))$('hint').textContent='無法登入，請確認密碼。第一次使用請先設定密碼。';
+    else $('hint').textContent='目前無法連線，請稍後重試。';
+  }finally{if(attempt===generation)setBusy(false);}
 }
 $('provider').href='https://supabase.com/dashboard/org/yjgaarwkiccrvudxanej/usage';
-$('login').addEventListener('submit',e=>{e.preventDefault();submit(false);});
-$('again').onclick=()=>submit(true);
-$('sent').onclick=()=>{if($('email').reportValidity())submit(false,true);};
+$('login').addEventListener('submit',e=>{e.preventDefault();submit();});
+$('setup').onclick=()=>screen('signup');
+$('forgot').onclick=()=>screen('recovery');
+$('sendCode').onclick=sendCode;
+$('back').onclick=()=>screen('login');
+$('reveal').onclick=()=>reveal($('password').type==='password');
 $('reload').onclick=refresh;
 $('logout').onclick=()=>logout('已登出。');
 for(const env of ['live','test'])$(env).onclick=()=>{if(state){liveTab=env==='live';draw();}};
 function tick(){
-  if(!token)return;
+  if(!token&&!verification)return;
   if(Date.now()-activeAt>=900000)logout('已自動登出。');
   else if(!document.hidden&&Date.now()-stamp>=300000)refresh();
 }
 for(const event of ['pointerdown','keydown','touchstart','wheel'])window.addEventListener(event,()=>{tick();activeAt=Date.now();},{passive:true});
 setInterval(tick,30000);
 document.addEventListener('visibilitychange',tick);
-window.addEventListener('pagehide',()=>{if(token)logout();});
+window.addEventListener('pagehide',()=>logout());
 if(window.self!==window.top)document.body.replaceChildren();
+else {
+  const first=location.hash==='#setup';
+  if(first)history.replaceState(null,'',location.pathname+location.search);
+  screen(first?'signup':'login');
+}

@@ -1,4 +1,4 @@
-import {r2Report, decision, checkUsage, databaseLimit, percent, size, storageLimit} from './metrics.js?v=r2-1';
+import {r2Report, decision, checkUsage, databaseLimit, percent, size, storageLimit} from './metrics.js?v=r2-2';
 
 // Public browser identifiers only. The database verifies the account, active
 // session and sign-in method before releasing any data. No persistent sessions.
@@ -106,7 +106,7 @@ function draw(){
         ['預估操作費',amount(r2.predicted.a+r2.predicted.b)],
       ]);
       const fee=el('strong',amount(r2.predicted.total),'bill');
-      card.querySelector('h2').after(el('p','本期月底預估費用'),fee);
+      card.querySelector('h2').after(el('p','本期預估費用'),fee);
       bar(card,'照片儲存',r2.bytes,1e10);
       for(const [label,n,max] of [['寫入操作',r2.writes,1e6],['讀取操作',r2.reads,1e7]]){
         const row=el('div',null,'line');
@@ -115,6 +115,7 @@ function draw(){
         card.append(row,track);
       }
       card.append(el('p','兩個環境共用一次免費額度。依每日高峰和目前容量，假設剩餘天數空間不變、操作量維持日均。只估算本 App 已記錄的 R2 用量，未含稅、其他服務及帳戶其他檔案。'));
+      if(r2.changingRate)card.append(el('p','這期跨越 2027 年 3 月 15 日的費率調整，超額儲存費按較高的新費率預估。'));
       cloud.append(card);
     }
   }else{

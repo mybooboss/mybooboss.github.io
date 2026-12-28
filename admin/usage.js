@@ -1,4 +1,4 @@
-import {r2Report, decision, checkUsage, databaseLimit, percent, size, storageLimit} from './metrics.js?v=r2-3';
+import {r2Remaining, r2Report, decision, checkUsage, databaseLimit, percent, size, storageLimit} from './metrics.js?v=r2-4';
 
 // Public browser identifiers only. The database verifies the account, active
 // session and sign-in method before releasing any data. No persistent sessions.
@@ -102,6 +102,8 @@ function draw(){
         ['統計期間',r2.start+' ～ '+r2.end],
         ['正式用量',size(live.r2.bytes)],['測試用量',size(test.r2.bytes)],
         ['等待寫入與預留',size(r2.reserved)],
+        ['正式剩餘空間',r2.missing?'待核對':size(r2Remaining(live))],
+        ['測試剩餘空間',r2.missing?'待核對':size(r2Remaining(test))],
         ['預估儲存費',amount(r2.predicted.storage)],
         ['預估操作費',amount(r2.predicted.a+r2.predicted.b)],
       ]);

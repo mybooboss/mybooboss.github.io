@@ -64,11 +64,18 @@ export function costR2(bytes,writes,reads,rate){
   const b=Math.max(0,Math.ceil(reads/1e6)-10)*.36;
   return {storage,a,b,total:storage+a+b};
 }
+// Photo writers reserve space before sending bytes. Pending copies and
+// outstanding reservations cannot be allocated to another household.
+export function r2Remaining(x){
+  const r=x?.r2;
+  if(!r||![r.cap,r.bytes,r.reserved,x.pendingBytes].every(v=>Number.isSafeInteger(v)&&v>=0)||r.cap===0)return null;
+  return Math.max(0,r.cap-r.bytes-r.reserved-x.pendingBytes);
+}
 export function r2Report(live,test,now=Date.now()){
   if(!live?.r2&&!test?.r2)return null;
   const sources=[live?.r2,test?.r2];
   const incomplete={unknown:true,alerts:['R2 兩個環境的統計尚未齊全，費用暫不估算。']};
-  if(sources.some(r=>!r||!Array.isArray(r.daily)||!Number.isFinite(r.bytes)
+  if([live,test].some(x=>r2Remaining(x)===null)||sources.some(r=>!r||!Array.isArray(r.daily)||!Number.isFinite(r.bytes)
     ||!Number.isFinite(r.reserved)||!(r.cap>0)||!(r.rate>0))
     ||live.r2.anchor!==test.r2.anchor||live.r2.rate!==test.r2.rate)return incomplete;
   const range=cycle(live.r2.anchor,now);
@@ -95,9 +102,14 @@ export function r2Report(live,test,now=Date.now()){
     const stamp=Date.parse(r.checked);
     if(!Number.isFinite(stamp)||now-stamp>1800000)missing=true;
     const ratio=(r.bytes+r.reserved+x.pendingBytes)/r.cap;
-    if(ratio>=.85)alerts.push(label+'照片已接近保護上限，請優先檢查。');
+    const free=r2Remaining(x);
+    if(free===0)alerts.push(label+'照片已達保護上限，新照片可能無法上傳。請確認剩餘空間與費用。');
+    else if(ratio>=.85)alerts.push(label+'照片已接近保護上限，請優先檢查。');
     else if(ratio>=.75)alerts.push(label+'照片已達保護額度的 75%，請安排擴充。');
     else if(ratio>=.6)alerts.push(label+'照片已使用 '+percent(r.bytes+r.reserved+x.pendingBytes,r.cap)+' 的保護額度。');
+    if(x.live&&free>0&&free<3e9){
+      alerts.push('正式站剩餘空間不足一份完整的 Pro 額度，請評估擴充。');
+    }
     const days=new Map(r.daily.map(row=>[row[0],row]));
     for(let ms=start;ms<=now;ms+=dayMs){
       const day=iso(ms),row=days.get(day);
